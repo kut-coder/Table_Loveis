@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Программа питания — нутрициолог</title>
+  <link rel="stylesheet" href="styles.css?v=30" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+  <script src="app.js?v=30" defer></script>
+</head>
+<body>
+
+  <!-- =========================================================
+       БЛОК 1. ШАПКА ПРИЛОЖЕНИЯ
+       ========================================================= -->
+  <header class="app-header">
+    <h1 class="app-title">Программа питания</h1>
+    <p class="app-subtitle">Заполните данные клиента и меню — скачайте PDF или JPG</p>
+  </header>
+
+  <main class="app-main">
+
+    <!-- =========================================================
+         БЛОК 2. ДАННЫЕ КЛИЕНТА И ПЕРИОДА
+         ========================================================= -->
+    <section class="panel" id="client-section">
+      <h2 class="panel-title">Клиент и период</h2>
+
+      <div class="form-row">
+        <label class="field">
+          <span class="field-label">Фамилия</span>
+          <input type="text" id="client-lastname" autocomplete="off" />
+        </label>
+
+        <label class="field">
+          <span class="field-label">Имя</span>
+          <input type="text" id="client-firstname" autocomplete="off" />
+        </label>
+
+        <label class="field field--narrow">
+          <span class="field-label">Месяц (номер)</span>
+          <input type="number" id="month-number" min="1" max="24" />
+        </label>
+
+        <label class="field field--narrow">
+          <span class="field-label">Неделя (номер)</span>
+          <input type="number" id="week-number" min="1" max="24" />
+        </label>
+      </div>
+
+      <div class="form-row" style="margin-top: 14px">
+        <label class="field">
+          <span class="field-label">Цель программы</span>
+          <input
+            type="text"
+            id="program-goal"
+            list="program-goal-options"
+            autocomplete="off"
+          />
+          <span class="field-hint">Строка: «Индивидуальная программа питания на …»</span>
+        </label>
+      </div>
+      <datalist id="program-goal-options">
+        <option value="снижение веса"></option>
+        <option value="поддержание веса"></option>
+        <option value="набор веса"></option>
+      </datalist>
+    </section>
+
+    <!-- =========================================================
+         БЛОК 2b. ИМПОРТ ИЗ HEALTH-DIET (TXT)
+         ========================================================= -->
+    <section class="panel" id="import-section">
+      <h2 class="panel-title">Импорт из Health-Diet</h2>
+      <p class="panel-hint">
+        Экспортируйте дневник на сайте в формате <strong>txt</strong> (день или период)
+        и загрузите файл сюда. Подставятся продукты и ед. измерения; названия блюд можно дописать вручную.
+      </p>
+
+      <div class="import-row">
+        <label class="btn btn--secondary import-file-btn">
+          Выбрать TXT-файл
+          <input type="file" id="import-file" accept=".txt,text/plain" hidden />
+        </label>
+        <button type="button" class="btn btn--secondary" id="btn-import-paste">Вставить из буфера</button>
+        <span class="import-status" id="import-status" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         БЛОК 3. ПРИЁМЫ ПИЩИ
+         Завтрак / Обед / Ужин — всегда; перекусы можно отключить
+         ========================================================= -->
+    <section class="panel" id="meals-section">
+      <h2 class="panel-title">Приёмы пищи</h2>
+      <p class="panel-hint">Утренний и дневной перекус можно отключить — строка исчезнет из таблицы.</p>
+
+      <div class="meal-toggles" id="meal-toggles">
+        <label class="toggle">
+          <input type="checkbox" data-meal="breakfast" checked disabled />
+          <span>Завтрак</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" data-meal="snack1" checked />
+          <span>Утренний перекус</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" data-meal="lunch" checked disabled />
+          <span>Обед</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" data-meal="snack2" checked />
+          <span>Дневной перекус</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" data-meal="dinner" checked disabled />
+          <span>Ужин</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         БЛОК 3b. РЕЖИМ И НАПИТКИ (редактируемые пункты)
+         ========================================================= -->
+    <section class="panel" id="footer-section">
+      <h2 class="panel-title">Режим и напитки</h2>
+      <p class="panel-hint">
+        Эти пункты появятся внизу печатной таблицы. Можно править текст, добавлять и удалять строки.
+      </p>
+      <div id="footer-blocks-editor" class="footer-blocks-editor"></div>
+    </section>
+
+    <!-- =========================================================
+         БЛОК 4. ДНИ МЕНЮ
+         Дни нумеруются с 1. В ячейке: название блюда (опц.) + продукты + комментарий
+         ========================================================= -->
+    <section class="panel" id="days-section">
+      <div class="panel-header">
+        <h2 class="panel-title">Дни меню</h2>
+        <button type="button" class="btn btn--secondary" id="btn-add-day">+ Добавить день</button>
+      </div>
+
+      <div id="days-container" class="days-container"></div>
+    </section>
+
+    <!-- =========================================================
+         БЛОК 5. ДЕЙСТВИЯ
+         ========================================================= -->
+    <section class="panel panel--actions" id="actions-section">
+      <button type="button" class="btn btn--danger" id="btn-reset">Сбросить всё</button>
+      <button type="button" class="btn btn--secondary" id="btn-backup-download">Скачать копию</button>
+      <label class="btn btn--secondary import-file-btn">
+        Загрузить копию
+        <input type="file" id="backup-file" accept=".json,application/json" hidden />
+      </label>
+      <button type="button" class="btn btn--download" id="btn-pdf">Скачать PDF</button>
+      <button type="button" class="btn btn--download" id="btn-jpg">Скачать JPG</button>
+      <span class="import-status" id="backup-status" aria-live="polite"></span>
+    </section>
+
+    <!-- =========================================================
+         БЛОК 6. ПРЕВЬЮ (A4 landscape)
+         ========================================================= -->
+    <section class="panel panel--preview" id="preview-section">
+      <h2 class="panel-title">Превью</h2>
+      <div id="print-root" class="print-root"></div>
+    </section>
+
+  </main>
+
+  <footer class="app-footer">
+    <p class="app-footer__text">© 2026 Уторина Ксения. Все права защищены.</p>
+  </footer>
+
+  <!-- =========================================================
+       БЛОК 7. ШАБЛОН КАРТОЧКИ ДНЯ
+       ========================================================= -->
+  <template id="day-card-template">
+    <article class="day-card">
+      <div class="day-card__header">
+        <h3 class="day-card__title">День <span class="day-card__num">1</span></h3>
+        <button type="button" class="btn btn--danger btn-remove-day">Удалить день</button>
+      </div>
+      <div class="day-card__meals"></div>
+    </article>
+  </template>
+
+  <!-- =========================================================
+       БЛОК 8. ШАБЛОН ПРИЁМА ПИЩИ
+       Блюдо (опционально) + продукты + комментарий
+       ========================================================= -->
+  <template id="meal-slot-template">
+    <div class="meal-slot" data-meal-key="">
+      <h3 class="meal-slot__title"></h3>
+
+      <label class="field">
+        <span class="field-label">Название блюда (необязательно)</span>
+        <input type="text" class="meal-dish-name" />
+      </label>
+
+      <div class="items-list"></div>
+
+      <button type="button" class="btn btn--ghost btn-add-product">+ Продукт</button>
+
+      <label class="field">
+        <span class="field-label">Комментарий</span>
+        <textarea class="meal-comment" rows="1" placeholder="Необязательно"></textarea>
+      </label>
+    </div>
+  </template>
+
+  <!-- =========================================================
+       БЛОК 9. ШАБЛОН ПРОДУКТА
+       ========================================================= -->
+  <template id="product-item-template">
+    <div class="item-row item-row--product" data-type="product">
+      <div class="product-fields">
+        <input type="text" class="item-name" placeholder="Название продукта" />
+        <input type="text" class="item-weight" />
+        <button type="button" class="btn btn--icon btn-remove-item" title="Удалить">×</button>
+      </div>
+    </div>
+  </template>
+
+  <!-- =========================================================
+       БЛОК 10. ШАБЛОН ПУНКТА РЕЖИМА / НАПИТКОВ
+       ========================================================= -->
+  <template id="footer-item-template">
+    <div class="footer-edit-row">
+      <input type="text" class="footer-item-text" placeholder="Текст пункта" autocomplete="off" />
+      <button type="button" class="btn btn--icon btn-remove-footer-item" title="Удалить">×</button>
+    </div>
+  </template>
+
+</body>
+</html>
